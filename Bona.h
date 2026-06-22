@@ -4,6 +4,8 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <SD.h>
+#include <WebServer.h>
+#include <ESPmDNS.h>
 
 typedef void (*CommandCallback)(String message);
 
@@ -19,7 +21,9 @@ private:
     
     WiFiClient espClient;
     PubSubClient client;
+    WebServer server;
     bool sdEnabled;
+    bool serverStarted;
     
     struct CommandHandler { String subTopic; CommandCallback callback; };
     CommandHandler commands[15]; 
@@ -28,7 +32,8 @@ private:
     CommandCallback terminalCallback;
 
     static void internalCallback(char* topic, byte* payload, unsigned int length);
-    void handleHistoryRequest(String dateParam);
+    void handleHistoryRequest(String actionType, String dateParam, String resTopic);
+    void handleLocalDownload();
     void reconnect();
     static Bona* instance;
 
@@ -38,13 +43,11 @@ public:
     void setDevice(const char* companyName, const char* devId);
     void addVariable(const char* sensorName);
     void onCommand(const char* switchName, CommandCallback callback);
-    
-    // NEW: Attach a function to intercept terminal input from the web
     void onTerminalInput(CommandCallback callback);
-    // NEW: Print directly to the web dashboard terminal
     void consoleLog(String text);
 
-    void begin(bool enableSD = false, int sd_cs_pin = 5);
+    // V8: Pass mDNS hostname here
+    void begin(bool enableSD = false, int sd_cs_pin = 5, const char* localHostname = "");
     void update();
     void publish(const char* variableName, float value);
     void publish(const char* variableName, const char* textValue);
